@@ -1,0 +1,45 @@
+# Render Blueprint: free web service in Frankfurt. The database is external (Neon, free tier):
+# set DATABASE_URL to Neon's *direct* (non-pooled) connection string after the first sync.
+# LISTEN/NOTIFY (live folders) does not work through PgBouncer.
+services:
+  - type: web
+    name: qanat-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install uv==0.10.9 && uv sync --frozen --no-dev --compile-bytecode
+    startCommand: .venv/bin/python -m app
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+      - key: ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: FORWARDED_ALLOW_IPS # Render's proxy is the only way in
+        value: "*"
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN # e.g. https://qanat.vercel.app, add after the web app is deployed
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: LOG_SECRET # signs the key log: browsers remember it, so it must never change
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      # 512 MB RAM and a free database: a small pool, less room for each folder.
+      - key: DB_POOL_SIZE
+        value: "4"
+      - key: DB_MAX_OVERFLOW
+        value: "4"
+      - key: VAULT_QUOTA_BYTES
+        value: "31457280"
+      - key: TURN_URL # optional, see .env.example
+        sync: false
+      - key: TURN_USERNAME
+        sync: false
+      - key: TURN_PASSWORD
+        sync: false
